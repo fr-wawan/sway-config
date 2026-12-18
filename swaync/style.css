@@ -1,0 +1,36 @@
+/* colors: managed by `theme`; layout: this file (shape follows the rofi theme).
+   Both load on top of /etc/xdg/swaync/style.css */
+@import url("file:///home/exwadia/.config/themes/current/swaync.css");
+.notification-row:focus, .notification-group:focus { background: none; }
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time { font-size: 13px; font-weight: normal; color: var(--text-color-disabled); }
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body { margin-top: 3px; }
+.notification-row .notification-background .notification .notification-action > button { font-size: var(--font-size-body); font-weight: 600; box-shadow: none; }
+.notification-content progressbar { margin-top: 8px; }
+.notification-content progressbar trough, .notification-content progressbar progress { min-height: 6px; border: none; box-shadow: none; }
+.notification-content progressbar trough { background: var(--noti-bg-darker); }
+.notification-content progressbar progress { background: var(--bg-selected); }
+.widget-title > label { font-size: 18px; font-weight: bold; }
+.widget-title > button { font-size: 15px; box-shadow: none; }
+.widget-dnd label { font-size: 16px; }
+.widget-dnd switch:checked { background: var(--bg-selected); }
+.notification-group .notification-group-buttons, .notification-group .notification-group-headers { margin: 0 4px; }
+* { font-family: "JetBrainsMono Nerd Font"; }
+:root { --border-radius: 12px; --notification-icon-size: 48px; --font-size-summary: 16px; --font-size-body: 15px; --notification-shadow: none; }
+.notification-row .notification-background { padding: 4px 8px; }
+.notification-row .notification-background .notification { background: var(--cc-bg); border: 1px solid var(--noti-border-color); }
+.notification-row .notification-background .notification .notification-default-action { padding: 12px 14px; }
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .summary { color: var(--bg-selected); }
+.notification-row .notification-background .notification.low .notification-default-action .notification-content .text-box .summary { color: var(--text-color-disabled); }
+.notification-row .notification-background .notification.critical .notification-default-action .notification-content .text-box .summary { color: var(--critical); }
+.notification-row .notification-background .notification .notification-default-action .notification-content .image { border-radius: 8px; margin: 0 14px 0 0; }
+.notification-row .notification-background .notification .notification-alt-actions { background: var(--noti-bg-darker); border-top: 1px solid var(--noti-border-color); padding: 4px; }
+.notification-row .notification-background .notification .notification-action { margin: 0 2px; }
+.notification-row .notification-background .notification .notification-action > button { background: transparent; border-radius: 8px; }
+.notification-row .notification-background .notification .notification-action > button:hover { background: var(--noti-bg-hover); color: var(--bg-selected); }
+.notification-content progressbar trough, .notification-content progressbar progress { border-radius: 3px; }
+.control-center { border: 1px solid var(--noti-border-color); padding: 8px 4px; }
+.control-center .notification-row .notification-background .notification { background: var(--noti-bg-darker); }
+.widget { margin: 4px 12px; padding: 4px 0; }
+.widget-title > label { color: var(--bg-selected); }
+.widget-title > button { border-radius: 8px; }
+.widget-notifications { margin: 4px; }

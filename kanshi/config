@@ -1,6 +1,6 @@
 profile {
 	output eDP-1 disable
-	output "SKYDATA S.P.A. H24G30Q 0000000000000" mode 2560x1440@180Hz position 0,0
+	output "SKYDATA S.P.A. H24G30Q 0000000000000" mode 2560x1440@180Hz position 0,0 adaptive_sync on
 }
 
 profile {

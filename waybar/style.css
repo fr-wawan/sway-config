@@ -1,18 +1,4 @@
-@define-color bg          #282c34;
-@define-color bg-alt      #21252b;
-@define-color bg-darker   #1d2026;
-@define-color surface     #2c313a;
-@define-color border      #3e4451;
-@define-color fg          #abb2bf;
-@define-color fg-dim      #636d83;
-@define-color red         #e06c75;
-@define-color orange      #d19a66;
-@define-color yellow      #e5c07b;
-@define-color green       #98c379;
-@define-color cyan        #56b6c2;
-@define-color blue        #61afef;
-@define-color purple      #c678dd;
-@define-color white       #dde1e8;
+@import url("file:///home/exwadia/.config/themes/current/waybar.css");
 
 * {
   font-family: "JetbrainsMono Nerd Font", monospace;
@@ -60,14 +46,15 @@ tooltip label {
 #workspaces,
 #window,
 #clock,
+#mode,
+#idle_inhibitor,
 #pulseaudio,
 #network,
 #cpu,
 #memory,
 #temperature,
 #battery,
-#tray,
-#custom-power {
+#tray {
   padding: 0 10px;
   color: @fg;
 }
@@ -99,7 +86,7 @@ tooltip label {
 
 #workspaces button:hover {
   color: @white;
-  background: rgba(62, 68, 81, 0.6);
+  background: alpha(@border, 0.6);
   box-shadow: none;
 }
 
@@ -111,7 +98,7 @@ tooltip label {
 
 #workspaces button.visible {
   color: @blue;
-  background: rgba(97, 175, 239, 0.15);
+  background: alpha(@blue, 0.15);
 }
 
 #workspaces button.urgent {
@@ -141,6 +128,15 @@ tooltip label {
 
 #pulseaudio {
   color: @cyan;
+}
+
+#mode {
+  color: @bg;
+  background: @orange;
+}
+
+#idle_inhibitor.activated {
+  color: @yellow;
 }
 
 #pulseaudio.muted {
@@ -223,16 +219,6 @@ tooltip label {
   border-radius: 4px;
 }
 
-#custom-power {
-  color: @fg-dim;
-  font-size: 18px;
-  padding: 0 14px;
-}
-
-#custom-power:hover {
-  color: @red;
-  background: @surface;
-}
 
 label.module-separator {
   color: @border;

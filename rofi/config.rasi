@@ -1,5 +1,5 @@
 configuration {
-  modes:               "drun";
+  modes:               "drun,window";
   show-icons:          true;
   icon-theme:          "Papirus";
   drun-display-format: "{name}";
@@ -10,11 +10,11 @@ configuration {
   hover-select:        true;
   me-select-entry:     "";
   me-accept-entry:     "MousePrimary";
-  terminal:            "alacritty";
+  terminal:            "kitty";
   levenshtein-sort: false;
   sort: true;
-  sorting-method: "normal";
+  sorting-method: "fzf";
 }
 
 
-@theme "~/.config/rofi/themes/onedark.rasi"
+@theme "/home/exwadia/.config/themes/current/rofi.rasi"

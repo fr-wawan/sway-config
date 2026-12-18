@@ -1,0 +1,160 @@
+#!/usr/bin/env -S python3 -I
+"""theme — switch sway/waybar/rofi/kitty/tmux/gtk/swaync/gtklock colors.
+
+  theme              pick with rofi
+  theme <name>       apply a theme
+  theme list         list themes (* = current)
+  theme current      print current theme
+
+Palettes:  ~/.config/themes/palettes/<name>.conf  (colors + nvim colorscheme + optional wallpaper)
+Templates: ~/.config/themes/templates/   ({{key}} = palette value)
+Output:    ~/.config/themes/current/     (included by the real configs)
+"""
+import glob, os, re, subprocess, sys
+
+HOME = os.path.expanduser('~')
+ROOT = f'{HOME}/.config/themes'
+PAL, TPL, OUT = f'{ROOT}/palettes', f'{ROOT}/templates', f'{ROOT}/current'
+WAYBAR_CFG = f'{HOME}/.config/waybar/config.jsonc'
+HEX = re.compile(r'#[0-9a-fA-F]{6}')
+# waybar config.jsonc can't include files, so its inline pango colors are patched by key
+WAYBAR_KEYS = {'months': 'yellow', 'days': 'fg', 'weeks': 'accent', 'weekdays': 'cyan', 'today': 'red'}
+
+
+def themes():
+    return sorted(f[:-5] for f in os.listdir(PAL) if f.endswith('.conf'))
+
+
+def current():
+    try:
+        return open(f'{OUT}/name').read().strip()
+    except FileNotFoundError:
+        return ''
+
+
+REQUIRED = ('bg bg_alt surface border fg fg_dim muted dark_dim white red orange yellow green cyan purple accent '
+            + ' '.join(f'color{i}' for i in range(16))).split()
+
+
+def load_palette(name):
+    # colors are "#rrggbb"; '#' starts comments only at line start
+    # non-color keys: nvim = <colorscheme> (required), wallpaper = <path> (optional)
+    pal = {}
+    for n, raw in enumerate(open(f'{PAL}/{name}.conf'), 1):
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        k, sep, v = (x.strip() for x in line.partition('='))
+        if k == 'wallpaper' and sep:
+            v = os.path.expanduser(v)
+            if not os.path.isfile(v):
+                sys.exit(f'theme: {name}.conf:{n}: wallpaper not found: {v}')
+            pal[k] = v
+            continue
+        if k == 'nvim' and sep and re.fullmatch(r'[\w.-]+', v):
+            pal[k] = v
+            continue
+        if not sep or not HEX.fullmatch(v):
+            sys.exit(f'theme: {name}.conf:{n}: expected "key = #rrggbb", got: {line}')
+        pal[k] = v.lower()
+    pal.setdefault('sway_focus', pal.get('accent', ''))  # optional: focused window border
+    missing = [k for k in REQUIRED + ['nvim'] if k not in pal]
+    if missing:
+        sys.exit(f'theme: {name}.conf is missing: {", ".join(missing)}')
+    pal['surface_rgb'] = ', '.join(str(int(pal['surface'][i:i + 2], 16)) for i in (1, 3, 5))  # swaync wants "r, g, b"
+    return pal
+
+
+def render(text, pal, src):
+    def sub(m):
+        if m[1] not in pal:
+            sys.exit(f'theme: template {src} needs "{m[1]}" but the palette has no such key')
+        return pal[m[1]]
+    return re.sub(r'\{\{(\w+)\}\}', sub, text)
+
+
+def patch_waybar(pal):
+    s = open(WAYBAR_CFG).read()
+    for key, role in WAYBAR_KEYS.items():
+        s = re.sub(rf'("{key}"\s*:\s*"<span color=\')#[0-9a-fA-F]{{6}}', rf'\g<1>{pal[role]}', s)
+    s = re.sub(r"(<span foreground=')#[0-9a-fA-F]{6}", rf'\g<1>{pal["red"]}', s)
+    open(WAYBAR_CFG, 'w').write(s)
+
+
+def run(*cmd):
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def reload():
+    run('swaymsg', 'reload')
+    run('pkill', '-USR2', '-x', 'waybar')  # in-place config + style reload; waybar is no longer restarted by sway
+    run('swaync-client', '--reload-css')
+    if subprocess.run(['tmux', 'info'], capture_output=True).returncode == 0:
+        run('tmux', 'source-file', f'{HOME}/.tmux.conf')
+        wins = subprocess.run(['tmux', 'list-windows', '-a', '-F', '#{session_name}:#{window_index}'],
+                              capture_output=True, text=True).stdout.split()
+        for w in wins:  # drop per-window copies of the old format (workmux sets these)
+            for opt in ('window-status-format', 'window-status-current-format'):
+                run('tmux', 'set', '-uw', '-t', w, opt)
+    # GTK3 re-reads gtk.css when the theme name changes; GTK4/libadwaita apps pick it up on restart
+    gtk = subprocess.run(['gsettings', 'get', 'org.gnome.desktop.interface', 'gtk-theme'],
+                         capture_output=True, text=True).stdout.strip().strip("'")
+    if gtk:
+        run('gsettings', 'set', 'org.gnome.desktop.interface', 'gtk-theme', 'Adwaita')
+        run('gsettings', 'set', 'org.gnome.desktop.interface', 'gtk-theme', gtk)
+    run('pkill', '-USR1', '-x', 'kitty')  # kitty reloads its config on SIGUSR1
+    rt = os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')
+    for sock in glob.glob(f'{rt}/nvim.*.0'):  # every running nvim listens here by default
+        try:
+            subprocess.run(['nvim', '--server', sock, '--remote-expr',
+                            'execute("lua pcall(function() require(\'exwadia.theme\').apply() end)")'],
+                           capture_output=True, timeout=3)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def apply(name):
+    if name not in themes():
+        sys.exit(f'theme: unknown theme "{name}". Available: {", ".join(themes())}')
+    pal = load_palette(name)
+    os.makedirs(OUT, exist_ok=True)
+    rendered = {f: render(open(f'{TPL}/{f}').read(), pal, f) for f in sorted(os.listdir(TPL))}
+    if 'wallpaper' in pal:  # included after sway's own `output * bg`, so it wins
+        rendered['sway.conf'] += f'\noutput * bg "{pal["wallpaper"]}" fill\n'
+        rendered['gtklock.css'] += f'\nwindow {{ background-image: url("file://{pal["wallpaper"]}"); }}\n'
+    patch_waybar(pal)
+    for f, text in rendered.items():
+        open(f'{OUT}/{f}', 'w').write(text)
+    open(f'{OUT}/name', 'w').write(name + '\n')
+    reload()
+    print(f'theme: {name}')
+
+
+def pick():
+    cur = current()
+    names = themes()
+    menu = '\n'.join(('● ' if n == cur else '   ') + n for n in names)
+    r = subprocess.run(['rofi', '-dmenu', '-i', '-p', 'Theme', '-no-custom',
+                        '-selected-row', str(names.index(cur) if cur in names else 0)],
+                       input=menu, capture_output=True, text=True)
+    choice = r.stdout.strip().lstrip('● ').strip()
+    if choice:
+        apply(choice)
+
+
+def main(argv):
+    if not argv:
+        pick()
+    elif argv[0] in ('-h', '--help', 'help'):
+        print(__doc__.strip())
+    elif argv[0] == 'list':
+        cur = current()
+        print('\n'.join(('* ' if n == cur else '  ') + n for n in themes()))
+    elif argv[0] == 'current':
+        print(current() or '(none)')
+    else:
+        apply(argv[0])
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

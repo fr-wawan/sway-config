@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Fuzzy-find tmux sessions + workmux worktrees (tmux: Alt+f).
+#   session  -> switch to it
+#   worktree -> `workmux open --session` (starts its agent, e.g. cchh), then switch
+# Worktrees come from every ~/Projects/<repo> that has a .workmux.yaml.
+# `tmux-sessions --list` prints the entries without fzf (for testing).
+set -uo pipefail
+
+entries() {
+  local sessions open_paths cfg repo wt
+  sessions=$(tmux list-sessions -F '#{session_name}	#{session_path}	#{session_windows}	#{?session_attached,attached,}')
+  open_paths=$(cut -f2 <<<"$sessions")
+  while IFS=$'\t' read -r name path wins att; do
+    printf 'S\t%s\t%s\t\033[34msession \033[0m %s \033[2m%sw %s\033[0m\n' "$name" "$path" "$name" "$wins" "$att"
+  done <<<"$sessions"
+  for cfg in "$HOME"/Projects/*/.workmux.yaml; do
+    [[ -f $cfg ]] || continue
+    repo=${cfg%/.workmux.yaml}
+    # first entry of `worktree list` is the main checkout, not a workmux worktree
+    git -C "$repo" worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2 |
+      while read -r wt; do
+        grep -qxF "$wt" <<<"$open_paths" && continue
+        printf 'W\t%s\t%s\t\033[33mworktree\033[0m %s \033[2m[%s]\033[0m\n' "$(basename "$wt")" "$repo" "$(basename "$wt")" "$(basename "$repo")"
+      done
+  done
+}
+
+if [[ ${1:-} == --list ]]; then
+  entries
+  exit 0
+fi
+
+choice=$(entries | fzf --ansi --delimiter='\t' --with-nth=4 --reverse --prompt='session › ' \
+  --preview='if [ {1} = S ]; then tmux capture-pane -ep -t "={2}:"; else git -C {3} log --oneline --color -15 "$(git -C {3} worktree list --porcelain | sed -n "s|^worktree \(.*/{2}\)$|\1|p" | head -1)" 2>/dev/null; fi' \
+  --preview-window=right,55%) || exit 0
+
+IFS=$'\t' read -r kind name repo _ <<<"$choice"
+
+if [[ $kind == S ]]; then
+  tmux switch-client -t "=$name"
+  exit 0
+fi
+
+# worktree: let workmux create the session (agent + panes from .workmux.yaml), then jump to it
+wt=$(git -C "$repo" worktree list --porcelain | sed -n "s|^worktree \(.*/$name\)$|\1|p" | head -1)
+(cd "$repo" && workmux open "$name" --session -b) || { echo "workmux open failed"; read -r; exit 1; }
+target=$(tmux list-sessions -F '#{session_path}	#{session_name}' | awk -F'\t' -v p="$wt" '$1 == p { print $2; exit }')
+[[ -n $target ]] && tmux switch-client -t "=$target"

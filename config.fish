@@ -14,7 +14,7 @@ alias vim='nvim'
 
 # Added by `rbenv init` on Sat Jul  4 12:04:49 PM WITA 2026
 status --is-interactive; and rbenv init - --no-rehash fish | source
-direnv hook fish | source
 
 # opencode
 fish_add_path /home/exwadia/.opencode/bin
+starship init fish | source

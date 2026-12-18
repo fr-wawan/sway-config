@@ -1,0 +1,17 @@
+gui:
+  theme:
+    activeBorderColor: ["{{accent}}", bold]
+    inactiveBorderColor: ["{{fg_dim}}"]
+    searchingActiveBorderColor: ["{{yellow}}", bold]
+    optionsTextColor: ["{{accent}}"]
+    defaultFgColor: ["{{fg}}"]
+    selectedLineBgColor: ["{{surface}}"]
+    selectedLineFgColor: [default]
+    inactiveViewSelectedLineBgColor: ["{{bg_alt}}"]
+    unstagedChangesColor: ["{{red}}"]
+    cherryPickedCommitFgColor: ["{{bg}}"]
+    cherryPickedCommitBgColor: ["{{green}}"]
+    markedBaseCommitFgColor: ["{{bg}}"]
+    markedBaseCommitBgColor: ["{{yellow}}"]
+  authorColors:
+    "*": "{{fg}}"

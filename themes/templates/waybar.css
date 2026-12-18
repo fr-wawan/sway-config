@@ -1,0 +1,15 @@
+@define-color bg          {{bg}};
+@define-color bg-alt      {{bg_alt}};
+@define-color bg-darker   {{bg_alt}};
+@define-color surface     {{surface}};
+@define-color border      {{border}};
+@define-color fg          {{fg}};
+@define-color fg-dim      {{fg_dim}};
+@define-color red         {{red}};
+@define-color orange      {{orange}};
+@define-color yellow      {{yellow}};
+@define-color green       {{green}};
+@define-color cyan        {{cyan}};
+@define-color blue        {{accent}};
+@define-color purple      {{purple}};
+@define-color white       {{white}};
