@@ -6,11 +6,17 @@ Kitty, Kanshi, Yazi, and Fish.
 
 ## Desktop Showcase
 
-![](screenshots/desktop_1.png)
+![Neovim and Kitty, Nord theme](screenshots/desktop_1.png)
 
-![](screenshots/desktop_2.png)
+*Neovim and Kitty, Nord theme*
 
-![](screenshots/desktop_3.png)
+![Calendar popup with example events](screenshots/desktop_2.png)
+
+*Calendar popup with example events*
+
+![Rofi launcher](screenshots/desktop_3.png)
+
+*Rofi launcher*
 
 ## Included
 
